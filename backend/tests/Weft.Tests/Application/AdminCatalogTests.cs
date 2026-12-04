@@ -23,14 +23,27 @@ public class AdminCategoryTests
     }
 
     [Fact]
-    public async Task Duplicate_link_is_refused()
+    public async Task A_typed_link_that_is_taken_is_refused()
     {
         using var t = TestDb.WithCatalog();
 
         var error = await Assert.ThrowsAsync<DomainException>(() =>
-            new CreateCategoryHandler(t.Db).HandleAsync(new SaveCategoryCommand(null, "x", "Dresses"), CancellationToken.None));
+            new CreateCategoryHandler(t.Db).HandleAsync(new SaveCategoryCommand(null, "x", "Other", "dresses"), CancellationToken.None));
 
         Assert.Equal(ErrorCodes.Duplicate, error.Code);
+    }
+
+    [Fact]
+    public async Task An_empty_link_gets_a_number_when_the_name_is_taken()
+    {
+        using var t = TestDb.WithCatalog();
+        var handler = new CreateCategoryHandler(t.Db);
+
+        var second = await handler.HandleAsync(new SaveCategoryCommand(null, "x", "Dresses"), CancellationToken.None);
+        var third = await handler.HandleAsync(new SaveCategoryCommand(null, "y", "Dresses"), CancellationToken.None);
+
+        Assert.Equal("dresses-2", second.Slug);
+        Assert.Equal("dresses-3", third.Slug);
     }
 
     [Fact]
@@ -80,16 +93,31 @@ public class AdminProductTests
     }
 
     [Fact]
-    public async Task Same_link_or_sku_twice_is_a_duplicate()
+    public async Task Same_typed_link_or_sku_twice_is_a_duplicate()
     {
         using var t = TestDb.WithCatalog();
         var handler = new CreateProductHandler(t.Db, t.Storage);
         await handler.HandleAsync(NewAbaya(t.Abayas.Id, t.Beige.Id, sku: "ABAYA-M"), CancellationToken.None);
 
         Assert.Equal(ErrorCodes.Duplicate, (await Assert.ThrowsAsync<DomainException>(() =>
-            handler.HandleAsync(NewAbaya(t.Abayas.Id, t.Beige.Id), CancellationToken.None))).Code);
+            handler.HandleAsync(NewAbaya(t.Abayas.Id, t.Beige.Id) with { Slug = "modest-abaya" }, CancellationToken.None))).Code);
         Assert.Equal(ErrorCodes.Duplicate, (await Assert.ThrowsAsync<DomainException>(() =>
             handler.HandleAsync(NewAbaya(t.Abayas.Id, t.Beige.Id, sku: "abaya-m") with { Slug = "other" }, CancellationToken.None))).Code);
+    }
+
+    [Fact]
+    public async Task Same_name_with_an_empty_link_gets_a_numbered_link()
+    {
+        using var t = TestDb.WithCatalog();
+        var handler = new CreateProductHandler(t.Db, t.Storage);
+        var first = await handler.HandleAsync(NewAbaya(t.Abayas.Id, t.Beige.Id), CancellationToken.None);
+
+        var second = await handler.HandleAsync(NewAbaya(t.Abayas.Id, t.Beige.Id), CancellationToken.None);
+        var renamed = await new UpdateProductHandler(t.Db, t.Storage).HandleAsync(first.Id,
+            new UpdateProductCommand(t.Abayas.Id, "عباية", "Modest Abaya", null, null, null, 1250, true), CancellationToken.None);
+
+        Assert.Equal("modest-abaya-2", second.Slug);
+        Assert.Equal("modest-abaya", renamed.Slug); // its own link doesn't count as taken
     }
 
     [Fact]

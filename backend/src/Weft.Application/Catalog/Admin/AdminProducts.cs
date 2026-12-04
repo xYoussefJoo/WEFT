@@ -198,7 +198,8 @@ public sealed class CreateProductHandler(IAppDbContext db, IImageStorage storage
         await ProductLookup.EnsureCategoryExistsAsync(db, command.CategoryId, ct);
         var colors = await ProductLookup.ColorsAsync(db, (command.Variants ?? []).Select(v => v.ColorId), ct);
 
-        var product = new Product(command.CategoryId, command.NameAr, command.NameEn, command.Slug,
+        var slug = await FreeSlug.PickAsync(db.Products.Select(p => p.Slug), command.Slug, command.NameEn, ct);
+        var product = new Product(command.CategoryId, command.NameAr, command.NameEn, slug,
             command.DescriptionAr, command.DescriptionEn, command.BasePrice, command.IsVisible);
         await ProductLookup.EnsureSlugIsFreeAsync(db, product.Slug, exceptId: null, ct);
 
@@ -233,7 +234,8 @@ public sealed class UpdateProductHandler(IAppDbContext db, IImageStorage storage
         if (command.CategoryId != product.CategoryId)
             await ProductLookup.EnsureCategoryExistsAsync(db, command.CategoryId, ct);
 
-        product.Update(command.CategoryId, command.NameAr, command.NameEn, command.Slug,
+        var slug = await FreeSlug.PickAsync(db.Products.Where(p => p.Id != id).Select(p => p.Slug), command.Slug, command.NameEn, ct);
+        product.Update(command.CategoryId, command.NameAr, command.NameEn, slug,
             command.DescriptionAr, command.DescriptionEn, command.BasePrice, command.IsVisible);
         await ProductLookup.EnsureSlugIsFreeAsync(db, product.Slug, exceptId: id, ct);
 

@@ -56,7 +56,8 @@ public sealed class CreateCategoryHandler(IAppDbContext db)
     public async Task<AdminCategoryNode> HandleAsync(SaveCategoryCommand command, CancellationToken ct)
     {
         var parent = await CategoryLookup.ParentAsync(db, command.ParentId, ct);
-        var category = new Category(command.NameAr, command.NameEn, command.Slug, parent,
+        var slug = await FreeSlug.PickAsync(db.Categories.Select(c => c.Slug), command.Slug, command.NameEn, ct);
+        var category = new Category(command.NameAr, command.NameEn, slug, parent,
             command.ImageUrl, command.SortOrder, command.IsVisible);
         await CategoryLookup.EnsureSlugIsFreeAsync(db, category.Slug, exceptId: null, ct);
 
@@ -74,7 +75,8 @@ public sealed class UpdateCategoryHandler(IAppDbContext db)
         var category = await db.Categories.Include(c => c.Children).FirstOrDefaultAsync(c => c.Id == id, ct)
             ?? throw new NotFoundException("Category");
 
-        category.Update(command.NameAr, command.NameEn, command.Slug, command.ImageUrl, command.SortOrder, command.IsVisible);
+        var slug = await FreeSlug.PickAsync(db.Categories.Where(c => c.Id != id).Select(c => c.Slug), command.Slug, command.NameEn, ct);
+        category.Update(command.NameAr, command.NameEn, slug, command.ImageUrl, command.SortOrder, command.IsVisible);
         if (command.ParentId != category.ParentId)
             category.MoveTo(await CategoryLookup.ParentAsync(db, command.ParentId, ct));
         await CategoryLookup.EnsureSlugIsFreeAsync(db, category.Slug, exceptId: id, ct);

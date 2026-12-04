@@ -144,6 +144,11 @@ export default function HomeView() {
                   src={assetPath(tileImg)}
                   alt={name}
                   loading="lazy"
+                  // A cover link that doesn't load (deleted, private, a web page) falls back to a WEFT photo.
+                  onError={(e) => {
+                    const fallback = assetPath(tilePhotos[i % tilePhotos.length]);
+                    if (!e.currentTarget.src.endsWith(fallback)) e.currentTarget.src = fallback;
+                  }}
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
                 />
                 {/* Gradient overlay */}

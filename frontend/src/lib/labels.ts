@@ -24,9 +24,17 @@ export const adminTabsLabels: Record<string, [string, string]> = {
 
 export const adminSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'FreeSize'];
 
+// A Google Drive share link (…/file/d/ID/view, open?id=ID, uc?id=ID) opens a web page, not a picture.
+// lh3.googleusercontent.com/d/ID serves the picture itself (the file must be shared as "Anyone with the link").
+const driveImage = (url: string) => {
+  const id = url.match(/drive\.google\.com\/(?:file\/d\/|(?:open|uc)\?(?:.*&)?id=)([\w-]+)/)?.[1];
+  return id ? `https://lh3.googleusercontent.com/d/${id}=w1600` : url;
+};
+
 export const assetPath = (path?: string | null) => {
   if (!path) return '';
-  if (path.startsWith('data:') || path.startsWith('http://') || path.startsWith('https://')) return path;
+  if (path.startsWith('http://') || path.startsWith('https://')) return driveImage(path);
+  if (path.startsWith('data:')) return path;
   return path.startsWith('/') ? path : `/${path}`;
 };
 

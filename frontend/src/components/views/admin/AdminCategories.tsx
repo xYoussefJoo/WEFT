@@ -6,6 +6,7 @@ import { useApi } from '@/lib/useApi';
 import { ApiError, errorText, fieldError } from '@/lib/api';
 import { createCategory, deleteCategory, getAdminCategories, updateCategory, type AdminCategory } from '@/lib/admin';
 import { pick } from '@/lib/shop';
+import { assetPath } from '@/lib/labels';
 import { Button, EmptyState, Field, LoadError, Modal, PageHeader, Skeleton, ui, useConfirm, useModalDirty } from '@/components/admin/ui';
 import Select from '@/components/ui/Select';
 
@@ -77,7 +78,7 @@ export default function AdminCategories() {
                 <div className="w-11 h-11 rounded-xl bg-[#f1efeb] overflow-hidden shrink-0 flex items-center justify-center">
                   {c.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.imageUrl} alt="" className="w-full h-full object-cover" />
+                    <img src={assetPath(c.imageUrl)} alt="" className="w-full h-full object-cover" />
                   ) : <span className="text-[#7a6b58]" aria-hidden="true">✦</span>}
                 </div>
                 <div className="min-w-0">
@@ -168,7 +169,7 @@ function CategoryForm({ category, parents, onSaved }: { category: AdminCategory 
       <Field label={t('الرابط المختصر (اختياري)', 'Link name (optional)')} hint={t('يُنشأ تلقائيًا من الاسم الإنجليزي', 'Made from the English name if empty')} error={fieldError(error, 'slug')}>
         <input dir="ltr" maxLength={100} placeholder="linen-pants" value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} className={ui.input} />
       </Field>
-      <Field label={t('رابط صورة البطاقة (اختياري)', 'Tile image link (optional)')} className="sm:col-span-2">
+      <Field label={t('رابط صورة البطاقة (اختياري)', 'Tile image link (optional)')} hint={t('رابط صورة مباشر أو رابط Google Drive متاح لأي شخص لديه الرابط', 'A direct picture link, or a Google Drive link shared with anyone who has it')} error={fieldError(error, 'imageUrl')} className="sm:col-span-2">
         <input dir="ltr" type="url" placeholder="https://…" value={f.imageUrl} onChange={(e) => setF({ ...f, imageUrl: e.target.value })} className={ui.input} />
       </Field>
       <Field label={t('الترتيب في القائمة', 'Order in the menu')}>

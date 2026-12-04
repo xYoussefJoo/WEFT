@@ -202,7 +202,8 @@ function DetailsForm({ product, onSaved }: { product?: AdminProduct; onSaved: ()
 
         {error && !(error instanceof ApiError && error.problem.errors) ? (
           <p role="alert" className="sm:col-span-2 text-xs font-bold text-[#a72f3e]">
-            {error instanceof ApiError && error.code === 'DUPLICATE' ? t('الرابط المختصر مستخدم لمنتج آخر', 'That link name is used by another product') : errorText(error, t)}
+            {/* DUPLICATE also covers a used SKU or size/colour: only the link case gets this message, the rest show the server's reason. */}
+            {error instanceof ApiError && error.code === 'DUPLICATE' && error.problem.detail?.includes('uses the link') ? t('الرابط المختصر مستخدم لمنتج آخر', 'That link name is used by another product') : errorText(error, t)}
           </p>
         ) : null}
 
